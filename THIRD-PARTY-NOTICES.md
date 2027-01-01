@@ -83,5 +83,5 @@ THE SOFTWARE.
 - Pretendard 글꼴 (SIL Open Font License 1.1), jsDelivr
 - Noto Serif KR 글꼴 (SIL Open Font License 1.1), Google Fonts
 - transformers.js 4.4.0 (Apache-2.0), jsDelivr
-- Whisper large-v3-turbo (MIT, OpenAI), 말하기를 처음 쓸 때 Hugging Face에서 약 560MB
+- Whisper large-v3-turbo (MIT, OpenAI), 기기 안에서 말하기를 처음 쓸 때 Hugging Face에서 약 560MB
 - Gemma 4 E2B (Apache-2.0, Google), 문맥 이해를 켤 때만 Hugging Face에서 약 3.1GB

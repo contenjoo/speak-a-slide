@@ -64,6 +64,7 @@ body.idle #bar button{display:none}body.idle{cursor:none}body.idle #say{backgrou
 .card button{padding:5px 8px;color:#B3160C;font-weight:700}.card button:hover{background:#fff}
 #msg{position:fixed;left:50%;bottom:calc(var(--bar) + 18px);translate:-50% 0;background:#fff;color:var(--ink);padding:12px 18px;font-size:15px;font-weight:600;max-width:min(90vw,620px);line-height:1.45;display:none;z-index:5}
 #msg.show{display:block}#msg button{margin-left:12px;padding:4px 10px;background:var(--cobalt);color:#fff;font-weight:700}
+#vo{margin:auto;border:0;padding:28px;width:min(92vw,500px);background:#fff;color:var(--ink)}#vo::backdrop{background:rgba(11,14,31,.6)}#vo h2{font-size:22px;font-weight:800;letter-spacing:-.03em;margin-bottom:12px}#vo p{font-size:15px;line-height:1.6;margin-bottom:14px}#vo button{padding:10px 16px;font-weight:700}#vo button[value=web]{background:var(--cobalt);color:#fff}[hidden]{display:none!important}#nm #swap{box-shadow:inset 0 0 0 2px var(--ink)}#nm .sw:has([hidden]){display:none}
 #nm{margin:auto;border:0;padding:28px;width:min(92vw,480px);background:#fff;color:var(--ink)}#nm::backdrop{background:rgba(11,14,31,.6)}#nm label{font-size:22px;font-weight:800;letter-spacing:-.03em}#nm input{width:100%;height:46px;margin:16px 0 10px;border:2px solid var(--ink);padding:0 12px;font:inherit;font-size:16px;color:inherit;background:#fff}#nm p{font-size:14px;line-height:1.5;margin-bottom:18px}#nm button{padding:10px 18px;font-weight:700}#nm #ai{box-shadow:inset 0 0 0 2px var(--ink);margin-right:12px}#nm label+p{margin-top:8px}#nm button[value=ok]{background:var(--cobalt);color:#fff}
 @media(max-width:940px){#full{display:none}#bar{gap:0;padding:0 8px}#bar button{padding:0 9px}#save{margin-left:6px}#looks{gap:8px;padding:10px}}
 @media(max-width:720px){#bar{gap:2px;padding:0 6px;font-size:13px}#bar button{padding:0 8px}#full,#undo{display:none}.home p{font-size:11px}.home .go button{font-size:13px;padding:8px 14px}}
@@ -75,7 +76,8 @@ body.idle #bar button{display:none}body.idle{cursor:none}body.idle #say{backgrou
 <section id="deck" aria-label="만든 장면"></section>
 <div id="looks" role="group" aria-label="디자인 고르기"></div>
 <div id="msg" role="status"></div>
-<dialog id="nm"><form method="dialog"><label for="nmv">자꾸 잘못 알아듣는 이름</label><input id="nmv" autocomplete="off" placeholder="김민지, 우리빵집, 해오름마을"><p>사람, 회사, 제품 이름을 쉼표로 나눠 적으세요. 이 철자대로 알아듣습니다.</p><label>문맥 이해</label><p>잘못 들은 말을 앞뒤 문맥에 맞게 바로잡고, "셋째를 더 짧게 줄여 줘" 같은 지시도 알아듣습니다. 이 컴퓨터에서만 돌아갑니다.</p><p><button type="button" id="ai"></button><span id="ais" role="status"></span></p><button value="ok">저장</button><button value="">닫기</button></form></dialog>
+<dialog id="nm"><form method="dialog"><label for="nmv">자꾸 잘못 알아듣는 이름</label><input id="nmv" autocomplete="off" placeholder="김민지, 우리빵집, 해오름마을"><p>사람, 회사, 제품 이름을 쉼표로 나눠 적으세요. 이 철자대로 알아듣습니다.</p><label>말을 글로 바꾸는 곳</label><p><span id="how"></span></p><p class="sw"><button type="button" id="swap"></button></p><label>문맥 이해</label><p>잘못 들은 말을 앞뒤 문맥에 맞게 바로잡고, "셋째를 더 짧게 줄여 줘" 같은 지시도 알아듣습니다. 이 컴퓨터에서만 돌아갑니다.</p><p><button type="button" id="ai"></button><span id="ais" role="status"></span></p><button value="ok">저장</button><button value="">닫기</button></form></dialog>
+<dialog id="vo"><form method="dialog"><h2>목소리가 Google로 전송됩니다</h2><p>이 기기는 안에서 말을 알아듣기에 힘이 모자랄 수 있습니다. 그래서 Chrome의 음성 인식을 씁니다. 말한 소리는 글로 바뀌기 위해 Google로 전송되고, 이 앱은 소리를 저장하지 않습니다.</p><p>학교에서 쓴다면 학교의 안내를 먼저 확인해 주세요. 어린 학생은 보호자 동의가 필요할 수 있습니다.</p><button value="web">동의하고 말하기</button><button value="local" id="here">이 기기 안에서 해 보기 (560MB)</button><button value="">글로 쓰기</button></form></dialog>
 <footer id="bar">
   <button id="mic" aria-pressed="false"><i></i><span>말하기</span></button>
   <input id="say" aria-label="말 대신 글로 입력" placeholder="글로 써도 됩니다" autocomplete="off">
@@ -692,15 +694,21 @@ const $ = s => document.querySelector(s), frame = $('#frame'), stage = $('#stage
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const len = s => s.replace(/\s/g, '').length;
+/* 말을 글로 바꾸는 길 두 가지. 힘이 되는 컴퓨터는 기기 안에서, 안 되는 기기는 동의를 받고 브라우저 음성 인식(Google)으로 */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, CROS = /CrOS/.test(navigator.userAgent);
+const canWeb = !!SR && (CROS || /Google Chrome|Microsoft Edge/.test((navigator.userAgentData?.brands || []).map(b => b.brand).join()));
+let weak = CROS || !navigator.gpu || navigator.deviceMemory < 8, voice = ''; try { voice = localStorage.getItem('live-voice') || ''; } catch {}
+const useWeb = () => canWeb && (voice === 'web' || (weak && voice !== 'local'));
+function setVoice(v) { voice = v; try { localStorage.setItem('live-voice', v); } catch {} if (!scenes.length) { shown = ''; render(); } }
 let said = [], interim = '', dropped = new Set(), cur = null, scenes = [], shown = '', bg = '', listening = false, demo = 0;
 
 /* ── 장면 그리기 */
 let look = 'poster'; try { look = localStorage.getItem('live-look') || look; } catch {}
 if (!Design.THEMES[look]) look = 'poster';
 const cq = n => +(n / 12.8).toFixed(3) + 'cqw', CHECK = 'M3 17 L12 26 L30 4';
-const HOME = `<div class="sc home"><div class="big">말하면<br>화면이 됩니다</div><div class="go"><button data-go="mic">말하기 시작</button><button data-go="demo">예시 보기</button></div><p>목소리와 만든 화면은 이 컴퓨터 밖으로 나가지 않습니다. 처음 한 번만 음성 파일 약 560MB를 내려받습니다.</p></div>`;
+const HOME = () => `<div class="sc home"><div class="big">말하면<br>화면이 됩니다</div><div class="go"><button data-go="mic">말하기 시작</button><button data-go="demo">예시 보기</button></div><p>${!useWeb() ? '목소리와 만든 화면은 이 컴퓨터 밖으로 나가지 않습니다. 처음 한 번만 음성 파일 약 560MB를 내려받습니다.' : '말하면 목소리가 글로 바뀌기 위해 Google로 전송됩니다. 만든 화면은 이 기기에만 남습니다.'}</p></div>`;
 function draw(s, i, th = look) {
-  if (!s) return HOME;
+  if (!s) return HOME();
   const L = Design.lay(s, i, th), at = o => `left:${cq(o.x)};top:${cq(o.y)};width:${cq(o.w ?? o.s)};height:${cq(o.h ?? o.s)}`, key = o => (o.k ? ` data-k="${esc(o.k)}"` : '');
   return (L.grid ? '<div class="grid"></div>' : '') + '<div class="lay">' + L.items.map(o => {
     if (o.t === 'rect' || o.t === 'oval') return `<div${key(o)} style="${at(o)};${o.c ? 'background:' + o.c + ';' : ''}${o.line ? `border:${o.t === 'oval' ? .55 : .3}cqw solid ${o.line};` : ''}${o.t === 'oval' ? 'border-radius:50%' : ''}"></div>`;
@@ -812,9 +820,58 @@ const tidy = t => { t = t.trim(); if (GHOST.test(t) || echo(t)) return ''; t = t
 
 const RESET = /^(자\s)?(처음부터\s?다시(\s?(할게요?|하겠습니다|시작|시작할게요?|시작하겠습니다|해\s?줘))?|(전부|모두|싹|싹 다|다)\s?(지워|비워)\s?(줘|주세요)?|(리셋|초기화)(해?\s?(줘|주세요))?)$/;   // 이 말만 따로 했을 때
 const RELOOK = /^(자\s)?(다른\s?)?디자인(을|으로|좀)?\s?(바꿔|변경해?|다른 걸로( 해)?)\s?(줘|주세요|볼까요?)?$/;
+command.test = t => RESET.test(t) || RELOOK.test(t) || Edit.isCmd(t);
 function command(t) { if (RESET.test(t)) { restart(); return true; } if (Edit.isCmd(t) && !RELOOK.test(t)) { edit(t); return true; } if (RELOOK.test(t)) { const k = Object.keys(Design.THEMES); setLook(k[(k.indexOf(look) + 1) % k.length]); return true; } return false; }
 let turnNo = 0, mic = null, ac = null, flush = null;
-async function listen() {
+function listen() { if (!useWeb()) return listenHere(); voice === 'web' ? listenWeb() : askVoice(); }
+function askVoice() { $('#vo').returnValue = ''; $('#here').hidden = !navigator.gpu; $('#vo').showModal(); }
+// 들은 말을 문장으로 나눠 처리한다: 지시면 고치고, 이야기면 장면으로
+function heard(t) {
+  t = Edit.names(tidy(t), names); if (!t) return; let story = [];
+  const tell = () => { if (!story.length) return; const x = story.join(' '); story = []; said.push(x); cur = null; quiet(); setTimeout(refine, 0, x); };
+  for (const p of Engine.sentences([t]).map(x => x.raw)) {
+    const q = p.split(/(?<=(?:줘|줘요|주세요))\s+/), list = q.length > 1 && command.test(q[0]) ? q : [p];
+    for (const x of list) if (command.test(x)) { tell(); command(x); } else story.push(x);
+  }
+  tell();
+}
+// 이미 장면으로 만든 앞부분(used)을 떼고 새로 들은 말만 남긴다. 앞부분이 조금 고쳐져 와도 끝 글자를 찾아 맞춘다
+function fresh(text, used) {
+  if (!used) return text; const at = [], flat = [...text].filter((c, i) => (/\s/.test(c) ? false : (at.push(i), true))).join(''), old = used.replace(/\s/g, '');
+  if (flat.length < old.length * .6) return old.startsWith(flat) ? '' : null;   // null: 브라우저가 처음부터 새로 듣기 시작했다
+  let end = flat.startsWith(old) ? old.length : -1;
+  for (let k = Math.min(6, old.length); end < 0 && k >= 2; k--) { const tail = old.slice(-k); let best = -1; for (let i = flat.indexOf(tail); i >= 0; i = flat.indexOf(tail, i + 1)) if (Math.abs(i + k - old.length) <= 8 && (best < 0 || Math.abs(i + k - old.length) < Math.abs(best - old.length))) best = i + k; end = best; }
+  if (end < 0 && flat.slice(0, 2) !== old.slice(0, 2)) return null; if (end < 0) end = Math.min(old.length, flat.length); return end >= flat.length ? '' : text.slice(at[end]);
+}
+let web = null;
+function listenWeb() {
+  leaveDemo(); closeDeck(); const me = ++turnNo; setMic(true); let pend = '', quick = 0, born = 0, bad = '', used = [], all = [], rest = 0;
+  // 한국어는 브라우저가 문장을 확정해 주지 않아, 1.1초 동안 새 말이 없으면 여기서 끊는다
+  const settle = () => { clearTimeout(rest); const t = pend; pend = ''; used = [...all]; box.value = interim = ''; if (t.trim()) { heard(t); keep(); } render(); };
+  const ask = setTimeout(() => me === turnNo && note('브라우저가 마이크를 써도 되는지 묻고 있습니다. "허용"을 눌러 주세요.', 60000), 2500);
+  const WHY = { 'not-allowed': '마이크가 막혀 있습니다. 주소창 왼쪽 아이콘에서 마이크를 허용해 주세요. 학교 기기면 관리자 설정일 수 있습니다.', 'service-not-allowed': '이 기기에서는 음성 인식이 막혀 있습니다. 학교 기기면 관리자에게 물어봐 주세요. 아래 칸에 글로 써도 됩니다.', 'audio-capture': '마이크를 찾지 못했습니다. 연결을 확인해 주세요.', network: '음성 인식 서버에 연결하지 못했습니다. 인터넷을 확인해 주세요.', 'language-not-supported': '이 브라우저는 한국어 음성 인식을 하지 못합니다. 아래 칸에 글로 써 주세요.' };
+  const open = () => {
+    const r = web = new SR(); Object.assign(r, { lang: 'ko-KR', continuous: true, interimResults: true }); born = Date.now(); used = []; all = [];
+    r.onstart = () => { if (me !== turnNo) return; clearTimeout(ask); if (/허용/.test($('#msg').textContent)) quiet(); micText('멈추기'); box.placeholder = '듣고 있습니다. 목소리는 Google로 전송됩니다'; };
+    r.onresult = e => {
+      if (me !== turnNo || r !== web) return; quick = 0;
+      all = [...e.results].map(x => x[0].transcript); const now = all.map((t, i) => fresh(t, used[i]) ?? (used[i] = '', t)).join(' ').replace(/\s+/g, ' ').trim();
+      if (now === pend) return; if (!now) { pend = ''; clearTimeout(rest); return; }
+      pend = now; clearTimeout(rest); rest = setTimeout(() => { if (me === turnNo) settle(); }, 1100);
+      const w = tidy(now); if (w) { box.value = w; interim = Edit.maybe(w) ? '' : Edit.names(w, names); } render();
+    };
+    r.onerror = e => { if (WHY[e.error]) bad = e.error; };
+    r.onend = () => {                                          // 잠시 조용하면 브라우저가 스스로 끝낸다. 멈추기를 누를 때까지 이어 듣는다
+      if (me !== turnNo || r !== web) return; if (Date.now() - born < 1500) quick++; else quick = 0;
+      if (bad || quick > 4) { hush(); return note(WHY[bad] || '음성 인식이 자꾸 끊깁니다. 잠시 뒤 다시 눌러 주세요.', 20000); }
+      if (pend) settle(); setTimeout(() => { if (me === turnNo) open(); }, 200);
+    };
+    try { r.start(); } catch { bad = 'audio-capture'; r.onend(); }
+  };
+  flush = () => { clearTimeout(ask); settle(); };
+  open();
+}
+async function listenHere() {
   if (!navigator.gpu || !navigator.mediaDevices) return note('이 브라우저에서는 말을 알아들을 수 없습니다. 최신 Chrome에서 열어 주세요. 아래 칸에 글로 써도 화면이 만들어집니다.', 20000);
   leaveDemo(); closeDeck(); const me = ++turnNo; setMic(true);
   const ask = setTimeout(() => note('브라우저가 마이크를 써도 되는지 묻고 있습니다. "허용"을 눌러 주세요.', 60000), 1200);
@@ -825,7 +882,7 @@ async function listen() {
   if (me !== turnNo) return stream.getTracks().forEach(t => t.stop());
   mic = stream;
   onLoad = p => { if (me !== turnNo) return; micText('준비 중 ' + Math.round(p * 100) + '%'); if (!localStorage.getItem('live-model')) note('말을 알아듣는 파일(약 560MB)을 내려받고 있습니다. ' + Math.round(p * 100) + '%. 처음 한 번만 합니다.', 60000); };
-  try { await model(); } catch (e) { if (me === turnNo) { hush(); note(/no-gpu/.test(e.message) ? '이 컴퓨터에서는 음성 모델을 돌릴 수 없습니다. 아래 칸에 글로 써 주세요.' : '말을 알아듣는 파일을 준비하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.', 20000); } return; }
+  try { await model(); } catch (e) { if (me === turnNo) { hush(); if (canWeb && navigator.onLine) { weak = true; voice = ''; return askVoice(); } note(/no-gpu/.test(e.message) ? '이 컴퓨터에서는 음성 모델을 돌릴 수 없습니다. 아래 칸에 글로 써 주세요.' : '말을 알아듣는 파일을 준비하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.', 20000); } return; }
   if (me !== turnNo) return;
   quiet(); await capture(stream, me); if (me === turnNo) { micText('멈추기'); box.placeholder = '듣고 있습니다. 말해 보세요'; }
 }
@@ -859,8 +916,8 @@ async function capture(stream, me) {
     if (!busy && loud > R * .4 && n - sent > R * .5) peek();
   };
 }
-function hush() { flush?.(); flush = null; turnNo++; setMic(false); mic?.getTracks().forEach(t => t.stop()); mic = null; ac?.close(); ac = null; }
-if (navigator.gpu && localStorage.getItem('live-model')) setTimeout(() => model().catch(() => {}), 600);
+function hush() { flush?.(); flush = null; turnNo++; if (web) { const r = web; web = null; try { r.abort(); } catch {} } setMic(false); mic?.getTracks().forEach(t => t.stop()); mic = null; ac?.close(); ac = null; }
+if (!useWeb() && navigator.gpu && localStorage.getItem('live-model')) setTimeout(() => model().catch(() => {}), 600);
 
 /* ── 예시: 사람이 말하는 빠르기로 낱말을 흘려보낸다 */
 const DEMO = ['안녕하세요 오늘은 망할 뻔한 빵집 이야기입니다', '처음엔 하루 손님이 열두 명이었어요', '지금은 340명입니다', '비결은 세 가지예요', '첫째 메뉴를 확 줄였어요', '둘째 빵 나오는 시간을 알려 줬어요', '셋째 남은 빵은 그날 나눠 줬어요', '제일 잘 팔린 건 소금빵 180개 단팥빵 95개 식빵 40개예요', '그럼 왜 다들 이렇게 안 할까요', '줄이는 게 제일 무섭거든요'];
@@ -905,7 +962,7 @@ async function edit(t) {
   if (r.undo) { past.pop(); return undo(); }
   if (r.lines) return put(r);
   if (!r.ask) { undoQuiet(); if (r.fail) return note(r.fail); cur = r.show; shown = ''; return render(); }
-  if (!aiOn) { undoQuiet(); note('이 지시는 문맥을 이해해야 해서, "알아듣기"에서 문맥 이해를 켜야 합니다.', 12000); return; }
+  if (!aiOn) { undoQuiet(); note(noAI() ? '이 기기에서는 정해진 말로만 고칠 수 있습니다. "빵집을 카페로 바꿔 줘", "두 번째 장 지워 줘"처럼 말해 보세요.' : '이 지시는 문맥을 이해해야 해서, "알아듣기"에서 문맥 이해를 켜야 합니다.', 12000); return; }
   note(aiState === '켜짐' ? '고치는 중입니다.' : '문맥 이해를 준비하고 있습니다. 끝나는 대로 고치겠습니다.', aiState === '켜짐' ? 60000 : 600000); const lines = [...said], now = era;
   try {
     await brain(); const all = /(오타|틀린|문맥|전체|맞춤법|다듬어)/.test(t) && !/\d|번째|첫/.test(t);
@@ -970,7 +1027,8 @@ async function refine(t) {                                     // 확정된 문�
   if (!aiOn || aiState !== '켜짐' || t.length < 5) return; const now = era, i = said.lastIndexOf(t); if (i < 0) return;
   try { const f = await fixLine(said, i); const j = said.lastIndexOf(t); if (now === era && f !== t && j >= 0) { said[j] = f; keep(); render(); } } catch (e) { console.error(e); }
 }
-function drawAI() { $('#ai').textContent = aiOn ? '끄기' : '켜기 (3.1GB 내려받기)'; $('#ais').textContent = aiOn ? aiState : aiState === '준비하지 못했습니다' ? '준비하지 못했습니다. 인터넷을 확인하고 다시 켜 주세요.' : ''; }
+const noAI = () => !navigator.gpu || (weak && voice !== 'local');
+function drawAI() { $('#ai').hidden = !aiOn && noAI(); $('#how').textContent = useWeb() ? 'Chrome 음성 인식을 씁니다. 목소리가 Google로 전송됩니다.' : '이 기기 안에서 바꿉니다. 목소리가 밖으로 나가지 않습니다.'; $('#swap').hidden = !canWeb || !weak || !navigator.gpu; $('#swap').textContent = useWeb() ? '이 기기 안에서 해 보기 (560MB)' : 'Chrome 음성 인식 쓰기'; $('#ai').textContent = aiOn ? '끄기' : '켜기 (3.1GB 내려받기)'; $('#ais').textContent = $('#ai').hidden ? '이 기기에서는 힘이 모자라 켤 수 없습니다.' : aiOn ? aiState : aiState === '준비하지 못했습니다' ? '준비하지 못했습니다. 인터넷을 확인하고 다시 켜 주세요.' : ''; }
 function clearAll() { sample = false; said = []; interim = ''; dropped = new Set(); shown = ''; box.value = ''; keep(); render(); }
 
 /* ── 디자인 고르기: 지금 장면을 네 가지로 보여 준다 */
@@ -1015,7 +1073,7 @@ frame.onclick = e => { const g = e.target.closest('[data-go]')?.dataset.go; if (
 $('#undo').onclick = () => { stopDemo(); const s = scenes[cur ?? scenes.length - 1]; if (s) { save4undo(); dropped.add(s.id); keep(); render(); } };
 $('#view').onclick = () => { if ($('#deck').classList.contains('open')) closeDeck(); else { if (listening) hush(); stopDemo(); render(); openDeck(); } render(); };
 $('#deck').onclick = e => { const id = e.target.dataset?.del; if (!id) return; save4undo(); dropped.add(id); keep(); render(); scenes.length ? openDeck() : closeDeck(); render(); };
-$('#reset').onclick = () => { flush = null; if (listening) hush(); restart(); };
+$('#reset').onclick = () => { flush = null; if (web) { const r = web; web = null; try { r.abort(); } catch {} } if (listening) hush(); restart(); };
 $('#save').onclick = save;
 $('#look').onclick = () => { const o = $('#looks').classList.toggle('open'); $('#look').setAttribute('aria-expanded', o); if (o) drawLooks(); };
 $('#looks').onclick = e => { const b = e.target.closest('[data-look]'); if (b) setLook(b.dataset.look); };
@@ -1023,6 +1081,8 @@ stage.addEventListener('click', () => $('#looks').classList.remove('open'));
 $('#names').onclick = () => { $('#nmv').value = names.join(', '); $('#nm').returnValue = ''; drawAI(); $('#nm').showModal(); };
 $('#ai').onclick = () => { aiOn = !aiOn; try { aiOn ? localStorage.setItem('live-ai', '1') : localStorage.removeItem('live-ai'); } catch {} if (aiOn) brain().catch(() => {}); else { aiW?.terminate(); aiW = aiReady = null; aiState = ''; } drawAI(); };
 if (aiOn) setTimeout(() => brain().catch(() => {}), 1500);
+$('#swap').onclick = () => { if (listening) hush(); if (useWeb()) { setVoice('local'); drawAI(); } else { $('#nm').close(''); askVoice(); } };
+$('#vo').onclose = () => { const v = $('#vo').returnValue; if (v !== 'web' && v !== 'local') return; setVoice(v); listen(); };
 $('#nm').onclose = () => { if ($('#nm').returnValue !== 'ok') return; names = [...new Set($('#nmv').value.split(/[,\n]/).map(x => x.trim()).filter(Boolean))].slice(0, 30); try { localStorage.setItem('live-names', JSON.stringify(names)); } catch {} };
 $('#full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 box.oninput = () => { const t = box.value; leaveDemo(); box.value = t; interim = Edit.maybe(t) ? '' : t; if (interim) closeDeck(); render(); };
